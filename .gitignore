@@ -26,3 +26,11 @@ backups/
 
 __pycache__/
 *.py[cod]
+
+# HelixHarness local runtime state (locks, private telemetry state)
+.helixharness/
+
+# HelixHarness usage telemetry evidence stays tracked
+# (the `eval/` rule above ignores every eval directory, including docs/eval/)
+!docs/eval/
+!docs/eval/**

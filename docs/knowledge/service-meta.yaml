@@ -1,0 +1,55 @@
+# AI-KB Agent 服务元数据
+# 生成依据：docs/knowledge/architecture.md、domain-model.md、service-boundary.md、
+# docs/knowledge/database/index.md、docs/knowledge/api/index.md、README.md 与代码事实。
+# 生成时间：2026-11-27
+
+service: ai-kb-agent
+display_name: AI-KB Agent
+domain: null # TODO: 团队业务域蓝图中的正式域名未确认；已验证事实为“领域层·自包含核心域（本地 Markdown 知识库 RAG 问答与质量自优化）”
+role: domain
+repo: null # TODO: repo URL
+owners: [] # TODO: owner team
+
+upstreams:
+  - local-web-ui # 聊天、单轮、评估、分析 4 个页面
+  - openai-compatible-clients # 按 Chat Completions 协议接入的任意客户端
+  - local-ops-cli # 服务管理、单题验证、benchmark、评测脚本
+  - optimization-agent # 自优化守护与优化 Agent，经内部 HTTP 反调问答接口
+
+downstreams:
+  - main-llm # 答案生成、质量评分、优化决策
+  - embedding-service # 本地向量化服务（Ollama nomic-embed-text）
+  - local-small-model # 本地小模型（Ollama qwen3:4B-Instruct）：查询改写、话语分析、滚动摘要
+  - markdown-vault # 本地 Markdown 知识库目录，唯一内容来源，本服务只读
+
+owned_data:
+  - schema_version
+  - sessions
+  - messages
+  - session_entities
+  - turn_traces
+  - eval_records
+  - visit_records
+  - index_snapshot # 文件形态：var/index/ 知识块、向量、摘要索引与元信息
+  - qa_archive # 文件形态：qa_archive/ 问答归档与自动评分
+  - optimization_state # 文件形态：优化队列、历史、失败与抑制名单、运行期参数
+
+# 未检测到任何 MQ（Kafka / RocketMQ / RabbitMQ / Redis 等，代码与配置均无）；
+# 以下事件经本地文件队列流转，非消息中间件。
+published_events:
+  - low_score_question # 低分问题事件：评分总分 <= 阈值，或每日巡检发现历史低分
+consumed_events:
+  - low_score_question # 自优化守护进程轮询，或人工触发队列处理
+
+capabilities:
+  - knowledge-base-ingestion
+  - hybrid-retrieval
+  - rag-qa-generation
+  - multi-turn-memory
+  - answer-quality-evaluation
+  - usage-analytics
+  - self-optimization-loop
+
+status_entities:
+  - index_snapshot # 状态：empty / building / ready / failed
+  - optimization_event # 状态：success / give_up / knowledge_gap / pending_review / resolved / wont_fix

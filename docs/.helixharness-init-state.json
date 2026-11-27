@@ -1,0 +1,77 @@
+{
+  "projectType": "unknown",
+  "detectionLevel": "fast",
+  "confidence": 0.5,
+  "techStack": {
+    "hasBackend": false,
+    "hasFrontend": false
+  },
+  "scanPlan": [
+    "scan-tech",
+    "scan-db",
+    "scan-api",
+    "scan-service",
+    "scan-boundary",
+    "scan-service-meta"
+  ],
+  "userConfirmed": false,
+  "scanStatus": "completed",
+  "bootstrapStatus": "completed",
+  "scanTimings": {
+    "init_scan_tech": 62.84,
+    "init_scan_db": 64.01,
+    "init_scan_api": 138.23,
+    "init_scan_service": 172.91,
+    "init_scan_boundary": 19.91,
+    "init_scan_service_meta": 32.73
+  },
+  "deliverables": {
+    "knowledge": {
+      "files": [
+        "docs/knowledge/api/admin-api.md",
+        "docs/knowledge/api/analytics-api.md",
+        "docs/knowledge/api/index.md",
+        "docs/knowledge/api/internal-api.md",
+        "docs/knowledge/api/openai-api.md",
+        "docs/knowledge/api/pages-api.md",
+        "docs/knowledge/api/qa-api.md",
+        "docs/knowledge/api/sessions-api.md",
+        "docs/knowledge/architecture.md",
+        "docs/knowledge/database/er.md",
+        "docs/knowledge/database/index.md",
+        "docs/knowledge/domain-mapping.md",
+        "docs/knowledge/domain-model.md",
+        "docs/knowledge/exp/index.md",
+        "docs/knowledge/index.md",
+        "docs/knowledge/prd/index.md",
+        "docs/knowledge/project-context.md",
+        "docs/knowledge/service-boundary.md",
+        "docs/knowledge/service-meta.yaml"
+      ],
+      "count": 19
+    },
+    "harness": {
+      "files": [
+        "docs/harness/architecture/index.md",
+        "docs/harness/index.md",
+        "docs/harness/infrastructure/api.md",
+        "docs/harness/infrastructure/database.md",
+        "docs/harness/infrastructure/logging.md",
+        "docs/harness/infrastructure/security.md",
+        "docs/harness/invariants/biz.md",
+        "docs/harness/linters/invariant-check.py",
+        "docs/harness/linters/spec-sync-check.py"
+      ],
+      "count": 9
+    },
+    "hooks": {
+      "files": [
+        "docs/hooks/cr-checklist.md",
+        "docs/hooks/index.md",
+        "docs/hooks/post-action.md"
+      ],
+      "count": 3
+    }
+  },
+  "completedAt": 1795789758.238016
+}
