@@ -1,0 +1,100 @@
+{
+  "created_at": "2026-11-27T14:55:39.091Z",
+  "entries": [
+    {
+      "actor": {
+        "user_name": "redfox241",
+        "user_name_source": "git_config_global_user_name"
+      },
+      "artifacts": [
+        "docs/specs/active/multi-session-isolation/verify-report.md"
+      ],
+      "attempt": 1,
+      "checkpoint": {
+        "base_commit": "b58bbfbf43a8751916ec75c037df326a639b1af3",
+        "code_resolution": "branch",
+        "head_commit": "b58bbfbf43a8751916ec75c037df326a639b1af3",
+        "merge_base_commit": "6c60be8ec4e4635536220330fba9039aaace1fea",
+        "source_branch": "chore/helixharness-init",
+        "target_branch": "main",
+        "working_tree_dirty": true
+      },
+      "command": "apply",
+      "end_reason": "workflow_completed",
+      "ended_at": "2026-11-27T15:19:28.206Z",
+      "entry_id": "entry-a1d85cc1cc9dade6",
+      "helixharness_version": "1.1.0",
+      "platform": "claude-code",
+      "quality": {
+        "must_fix_rounds": 1,
+        "spec_verdict": "APPROVE",
+        "standards_verdict": "APPROVE",
+        "verification": "passed"
+      },
+      "session_hash": "session-6978fc133658c955d4fc7778a35c2a5a",
+      "stage_kind": "coding",
+      "started_at": "2026-11-27T14:55:39.091Z",
+      "status": "completed",
+      "trigger": "user_command"
+    },
+    {
+      "actor": {
+        "user_name": "redfox241",
+        "user_name_source": "git_config_global_user_name"
+      },
+      "artifacts": [
+        "docs/specs/completed/multi-session-isolation/spec.md",
+        "docs/specs/completed/multi-session-isolation/tasks.md",
+        "docs/specs/completed/multi-session-isolation/verify-report.md"
+      ],
+      "attempt": 1,
+      "checkpoint": {
+        "archive_scope_sha256": "c47753752b6b8a374598e3e2e0a2d50cb2e4f120c0ad9e06255010d2569cec1f",
+        "base_commit": "b58bbfbf43a8751916ec75c037df326a639b1af3",
+        "code_resolution": "commit",
+        "head_commit": "db69f0c4874207423b03abc199cb7fd7cd180cd1",
+        "implementation_commit_id": "db69f0c4874207423b03abc199cb7fd7cd180cd1",
+        "review_fixed_point": "b58bbfbf43a8751916ec75c037df326a639b1af3",
+        "review_head": "b58bbfbf43a8751916ec75c037df326a639b1af3",
+        "review_scope_sha256": "003abab2997eed29f265d93ab915f83ac61040455b8d743d910ae348c09f6e73",
+        "reviewed_paths": [
+          "api/routes/ask.py",
+          "api/routes/openai.py",
+          "api/schemas.py",
+          "bootstrap.py",
+          "docs/knowledge/api/index.md",
+          "docs/knowledge/api/openai-api.md",
+          "docs/knowledge/api/pages-api.md",
+          "docs/knowledge/api/qa-api.md",
+          "tests/test_api_contract.py",
+          "web/static/chat.js"
+        ],
+        "working_tree_dirty": true
+      },
+      "command": "archive",
+      "end_reason": "workflow_completed",
+      "ended_at": "2026-11-27T15:21:08.547Z",
+      "entry_id": "entry-da73d065d6b224dd",
+      "helixharness_version": "1.1.0",
+      "platform": "claude-code",
+      "quality": {},
+      "session_hash": "session-6978fc133658c955d4fc7778a35c2a5a",
+      "stage_kind": "archive",
+      "started_at": "2026-11-27T15:20:10.759Z",
+      "status": "completed",
+      "trigger": "user_command"
+    }
+  ],
+  "feature": "multi-session-isolation",
+  "last_updated": "2026-11-27T15:21:08.547Z",
+  "project": {
+    "name": "ai-kb-agent"
+  },
+  "requirement": {
+    "id": "req_08bd2e05db0f70e55da04f57",
+    "name": "multi-session-isolation"
+  },
+  "schema": "helixharness-eval-ledger/1.0",
+  "schema_version": "1.0",
+  "status": "archived"
+}
