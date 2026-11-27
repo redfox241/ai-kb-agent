@@ -33,6 +33,7 @@
 | messages | Array\<ChatMessage\> | 是 | - | 对话消息列表；过滤后最后一条必须为 `user` |
 | model | string \| null | 否 | null | 请求模型名；仅回显，缺省回显 `"ai-kb"` |
 | session_id | string \| null | 否 | null | 会话 ID（多轮分支使用） |
+| new_session | boolean | 否 | false | `true` 时忽略 Cookie 兜底、强制新建会话；未同时提供 `session_id` 且自带 `history` 时不建立会话，该字段为 no-op |
 | stream | boolean | 否 | false | 是否流式；**当前实现不生效**，始终返回完整 JSON |
 | stateless | boolean | 否 | false | `true` 时不建会话、不续 Cookie |
 

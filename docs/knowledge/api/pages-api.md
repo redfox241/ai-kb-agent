@@ -37,6 +37,7 @@
 | Content-Type | `text/html; charset=utf-8` |
 | Body | HTML 文本；模板中的 `@PORT@` 占位符被替换为当前服务端口 |
 | 静态依赖 | `/static/chat.js`、`/static/chat.css` |
+| 会话身份 | 前端存 `sessionStorage`（按标签页隔离，刷新保留），不依赖服务端 Cookie 兜底；「新会话」通过请求体 `new_session=true` 让服务端强制新建 |
 
 ---
 

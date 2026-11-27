@@ -1,18 +1,27 @@
 const $ = id => document.getElementById(id);
 const msgs = $('msgs'), q = $('q'), sendBtn = $('sendBtn');
-/* 会话身份：localStorage 优先，cookie 兜底（服务端也会下发同名 cookie） */
-const COOKIE_NAME = 'kb_session_' + (location.port || '80');
-function readCookie() {
-  const m = document.cookie.match(new RegExp('(?:^|; )' + COOKIE_NAME + '=([^;]*)'));
-  return m ? decodeURIComponent(m[1]) : null;
-}
-function clearSessionCookie() {
-  document.cookie = COOKIE_NAME + '=; Max-Age=0; path=/';
-}
+/* 会话身份：sessionStorage 按标签页隔离（刷新保留、跨标签页不串），Web UI 不依赖 Cookie。
+   服务端仍为不传 session_id 的客户端保留 HttpOnly 会话 cookie 兜底，但 JS 既读不到也删不掉，
+   所以“新会话”不能用清 cookie 实现，必须用 new_session 显式告知服务端。
+   旧的 localStorage 键只用于迁移，写入一次后即清除。 */
+const SESSION_KEY = 'kb_session';
+const storedSessionId = sessionStorage.getItem(SESSION_KEY)
+                      || localStorage.getItem(SESSION_KEY) || null;
 const state = {
-  sessionId: localStorage.getItem('kb_session') || readCookie() || null,
-  busy: false
+  sessionId: storedSessionId,
+  busy: false,
+  forceNew: !storedSessionId,  // 没有本地会话时，首个问题就开新会话
+  epoch: 0                     // 每次切换/新建会话 +1，用于丢弃在途响应的会话身份
 };
+
+function rememberSession(id) {
+  sessionStorage.setItem(SESSION_KEY, id);
+  localStorage.removeItem(SESSION_KEY);   // 迁移旧键，避免新标签页继承
+}
+function forgetSession() {
+  sessionStorage.removeItem(SESSION_KEY);
+  localStorage.removeItem(SESSION_KEY);
+}
 
 /* ---------- Markdown 渲染（与 ui.py 保持一致） ---------- */
 const esc = s => (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
@@ -206,7 +215,7 @@ async function refreshSessions() {
 
 async function loadSession(id) {
   if (!id) return newSession();
-  state.sessionId = id; localStorage.setItem('kb_session', id);
+  state.sessionId = id; state.forceNew = false; rememberSession(id);
   try {
     const r = await fetch('/api/sessions/' + encodeURIComponent(id));
     if (!r.ok) return newSession();
@@ -231,8 +240,9 @@ function showEmpty() {
 
 function newSession() {
   state.sessionId = null;
-  localStorage.removeItem('kb_session');
-  clearSessionCookie();
+  state.forceNew = true;          // 下一次提问由服务端强制新建，绕开 cookie 兜底
+  state.epoch += 1;               // 在途响应的会话身份作废，不会把意图覆盖回原会话
+  forgetSession();
   $('sessionSel').value = '';
   msgs.innerHTML = ''; showEmpty(); q.focus();
 }
@@ -246,17 +256,24 @@ async function send(text) {
   addUser(question);
   const pending = addPending();
   const t0 = performance.now();
+  const epoch = state.epoch;      // 请求发出时的会话代次
   try {
     const r = await fetch('/ask_smart', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ question, session_id: state.sessionId })
+      body: JSON.stringify({
+        question,
+        session_id: state.sessionId,
+        new_session: state.forceNew
+      })
     });
     const d = await r.json();
     if (!r.ok) throw new Error((d.detail && (d.detail.error || d.detail)) || ('HTTP ' + r.status));
     pending.remove();
-    if (d.session_id) {
+    // 用户已在请求期间新建/切换会话时，忽略本响应的会话身份，避免覆盖其意图
+    if (d.session_id && epoch === state.epoch) {
       state.sessionId = d.session_id;
-      localStorage.setItem('kb_session', d.session_id);
+      state.forceNew = false;
+      rememberSession(d.session_id);
       refreshSessions();
     }
     addAssistant(d, { showSteps: true, question });

@@ -326,14 +326,19 @@ SESSION_COOKIE = f"kb_session_{PORT}"
 SESSION_COOKIE_MAX_AGE = 180 * 24 * 3600
 
 
-def _resolve_session(request, explicit=None):
-    """显式 session_id > cookie > 新建。返回可用的 session_id。"""
+def _resolve_session(request, explicit=None, force_new=False):
+    """显式新建 > 显式 session_id > cookie > 新建。返回可用的 session_id。
+
+    `force_new` 用于前端“新会话”：服务端下发的 cookie 带 HttpOnly，
+    JavaScript 无法清除，客户端只能显式声明要开新会话。
+    """
     repo = _session_repo()
-    if explicit and repo.valid_session_id(explicit):
-        return explicit
-    sid = request.cookies.get(SESSION_COOKIE)
-    if sid and repo.valid_session_id(sid) and repo.get(sid):
-        return sid
+    if not force_new:
+        if explicit and repo.valid_session_id(explicit):
+            return explicit
+        sid = request.cookies.get(SESSION_COOKIE)
+        if sid and repo.valid_session_id(sid) and repo.get(sid):
+            return sid
     return repo.create(channel=PORT).session_id
 
 

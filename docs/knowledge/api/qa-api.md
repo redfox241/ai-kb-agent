@@ -27,6 +27,7 @@
 | question | string | 是 | - | 用户问题 |
 | top_k | integer \| null | 否 | null | 预留字段；**当前实现未使用** |
 | session_id | string \| null | 否 | null | 会话 ID（`^[A-Za-z0-9_-]{1,64}$`）；缺省/非法时回退 Cookie 或新建会话 |
+| new_session | boolean | 否 | false | `true` 时忽略 Cookie 兜底、强制新建会话（优先级高于 `session_id`）；新建后响应以新 sid 覆盖 Cookie |
 | reset | boolean | 否 | false | 是否在本次问答前重置会话上下文（仅多轮分支生效） |
 | stateless | boolean | 否 | false | `true` 时强制不走会话，走单轮分支 |
 
@@ -72,7 +73,7 @@
 
 ### 请求参数
 
-同 `AskRequest`（见上）。`reset` 在多轮分支可清空历史；`stateless=true` 时忽略 `reset` / `session_id`（不建会话）。
+同 `AskRequest`（见上）。`reset` 在多轮分支可清空历史；`stateless=true` 时忽略 `reset` / `session_id` / `new_session`（不建会话）。
 
 ### 响应
 
@@ -148,7 +149,7 @@
 
 ### 请求参数
 
-请求体同为 `AskRequest`，但**仅使用 `question`**；`session_id`、`reset`、`stateless`、`top_k` 均被忽略。
+请求体同为 `AskRequest`，但**仅使用 `question`**；`session_id`、`new_session`、`reset`、`stateless`、`top_k` 均被忽略。
 
 | 字段名 | 类型 | 必填 | 说明 |
 | :--- | :--- | :--- | :--- |

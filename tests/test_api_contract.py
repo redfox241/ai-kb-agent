@@ -4,6 +4,8 @@
 """
 from __future__ import annotations
 
+import pytest
+
 import bootstrap as server
 
 
@@ -140,6 +142,133 @@ def test_cookie_session_fallback(client):
     second_data = second.json()
     assert second_data["session_id"] == sid
     assert second_data["turn_id"] == 2
+
+
+def test_new_session_ignores_cookie(client):
+    """前端「新会话」：cookie 是 HttpOnly，服务端必须接受显式新建意图。"""
+    first = client.post("/ask_smart", json={"question": "孙悟空是谁？"})
+    assert first.status_code == 200, first.text
+    old_sid = first.json()["session_id"]
+    assert old_sid
+
+    second = client.post("/ask_smart", json={
+        "question": "他师父呢？", "new_session": True,
+    })
+    assert second.status_code == 200, second.text
+    second_data = second.json()
+    new_sid = second_data["session_id"]
+    assert new_sid and new_sid != old_sid
+    assert second_data["turn_id"] == 1
+    assert second_data["memory"]["turns_used"] == 0
+    set_cookie = second.headers.get("set-cookie", "")
+    assert f"{server.SESSION_COOKIE}={new_sid}" in set_cookie
+    assert "HttpOnly" in set_cookie
+    assert "SameSite=lax" in set_cookie
+    assert "Path=/" in set_cookie
+    assert "Max-Age=15552000" in set_cookie
+
+    # AC-02：老会话没有被写入新内容（1 问 + 1 答）
+    old_detail = client.get(f"/api/sessions/{old_sid}")
+    assert old_detail.status_code == 200
+    assert len(old_detail.json()["messages"]) == 2
+
+    # AC-03：新 sid 已覆盖 cookie，后续不带 new_session 的请求续到新会话
+    third = client.post("/ask_smart", json={"question": "他师父呢？"})
+    assert third.status_code == 200, third.text
+    assert third.json()["session_id"] == new_sid
+    assert third.json()["turn_id"] == 2
+
+
+def test_openai_new_session_ignores_cookie(client):
+    """OpenAI 兼容口同样支持显式新建，避免复用 cookie 里的旧会话。"""
+    first = client.post("/v1/chat/completions", json={
+        "messages": [{"role": "user", "content": "孙悟空是谁？"}],
+    })
+    assert first.status_code == 200, first.text
+    old_sid = first.json()["session_id"]
+    assert old_sid
+
+    second = client.post("/v1/chat/completions", json={
+        "messages": [{"role": "user", "content": "他师父呢？"}],
+        "new_session": True,
+    })
+    assert second.status_code == 200, second.text
+    new_sid = second.json()["session_id"]
+    assert new_sid and new_sid != old_sid
+    assert f"{server.SESSION_COOKIE}={new_sid}" in second.headers.get("set-cookie", "")
+
+    # AC-02：老会话没有被写入本轮问答
+    old_detail = client.get(f"/api/sessions/{old_sid}")
+    assert old_detail.status_code == 200
+    assert len(old_detail.json()["messages"]) == 2
+
+    # 新 sid 已覆盖 cookie，未显式声明时继续使用新会话
+    third = client.post("/v1/chat/completions", json={
+        "messages": [{"role": "user", "content": "孙悟空是谁？"}],
+    })
+    assert third.status_code == 200, third.text
+    assert third.json()["session_id"] == new_sid
+    assert len(client.get(f"/api/sessions/{new_sid}").json()["messages"]) == 4
+
+
+def test_new_session_precedes_explicit_session_id(client):
+    """new_session 优先于显式 session_id（knowledge/api/qa-api.md 承诺的语义）。"""
+    explicit = "ses_api_contract_precedence"
+    client.post("/ask_smart", json={"question": "孙悟空是谁？", "session_id": explicit})
+
+    response = client.post("/ask_smart", json={
+        "question": "他师父呢？",
+        "session_id": explicit,
+        "new_session": True,
+    })
+    assert response.status_code == 200, response.text
+    data = response.json()
+    assert data["session_id"] not in (None, explicit)
+    assert data["turn_id"] == 1
+    assert len(client.get(f"/api/sessions/{explicit}").json()["messages"]) == 2
+
+
+@pytest.mark.parametrize("endpoint", ["/ask", "/ask_eval"])
+def test_all_ask_endpoints_support_new_session(client, endpoint):
+    first = client.post("/ask_smart", json={"question": "孙悟空是谁？"})
+    assert first.status_code == 200, first.text
+    old_sid = first.json()["session_id"]
+
+    response = client.post(endpoint, json={
+        "question": "他师父呢？", "new_session": True,
+    })
+    assert response.status_code == 200, response.text
+    data = response.json()
+    assert data["session_id"] and data["session_id"] != old_sid
+    assert data["turn_id"] == 1
+
+
+def test_stateless_ignores_new_session(client):
+    """stateless=true 不建会话，new_session 被忽略且不下发会话 cookie。"""
+    first = client.post("/ask_smart", json={"question": "孙悟空是谁？"})
+    assert first.status_code == 200, first.text
+    assert first.json()["session_id"]
+
+    response = client.post("/ask_smart", json={
+        "question": "他师父呢？", "stateless": True, "new_session": True,
+    })
+    assert response.status_code == 200, response.text
+    assert response.json().get("session_id") is None
+    assert "set-cookie" not in {key.lower() for key in response.headers.keys()}
+
+
+def test_openai_history_makes_new_session_noop(client):
+    """客户端自带 history 时不建立会话，new_session 为文档化 no-op。"""
+    response = client.post("/v1/chat/completions", json={
+        "messages": [
+            {"role": "user", "content": "孙悟空是谁？"},
+            {"role": "assistant", "content": "孙悟空是《西游记》人物。"},
+            {"role": "user", "content": "他师父呢？"},
+        ],
+        "new_session": True,
+    })
+    assert response.status_code == 200, response.text
+    assert response.json()["session_id"] is None
 
 
 def test_pages_render(client):

@@ -77,7 +77,10 @@
 
 ### 会话与 Cookie
 
-- 新增会话：当请求进入多轮路径且无有效 `session_id` / Cookie 时，服务端创建 `ses_<12位hex>` 会话。
+- 会话解析优先级：`new_session=true`（强制新建）> 显式 `session_id` > Cookie `kb_session_{port}` > 新建。`new_session` 用于绕过 HttpOnly Cookie 兜底（前端无法清除该 Cookie），新建后响应以新 sid 覆盖 Cookie。
+- 例外：OpenAI 兼容口在未同时提供 `session_id` 且客户端自带 `history` 时不建立会话，直接按历史走单轮，此时 `new_session` 为 no-op。
+- Web UI（`/chat`）的会话身份存 `sessionStorage`，按标签页隔离且不依赖 Cookie 兜底；浏览器重启后需从顶部会话下拉选择历史会话。
+- 新增会话：当请求进入多轮路径且无有效 `session_id` / Cookie，或显式 `new_session=true` 时，服务端创建 `ses_<12位hex>` 会话。
 - `session_id` 合法格式：`^[A-Za-z0-9_-]{1,64}$`（`domain`/`infra` 中 `SESSION_ID_RE`）。非法显式 `session_id` 会被静默忽略并回退到 Cookie / 新建会话。
 - 响应会通过 `Set-Cookie: kb_session_{port}=<sid>; Max-Age=15552000; Path=/; SameSite=Lax; HttpOnly` 绑定会话（多轮路径下）。
 - 三个端口 Cookie 名隔离：`kb_session_8000` / `kb_session_8001` / `kb_session_8002`。

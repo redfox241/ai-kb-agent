@@ -55,10 +55,12 @@ def chat_completions(req: ChatRequest, request: Request, response: Response):
 
     sid = None
     if runtime.multiturn_enabled and not req.stateless:
-        if req.session_id:
-            sid = runtime.resolve_session(request, req.session_id)
-        elif not history:
-            sid = runtime.resolve_session(request, None)
+        # 未同时提供 session_id 时，客户端自带 history 会直接按历史走单轮；
+        # 该路径不建立会话，`new_session` 按 no-op 处理（见 knowledge/openai-api.md）。
+        if req.session_id or not history:
+            sid = runtime.resolve_session(
+                request, req.session_id, force_new=req.new_session
+            )
         if sid:
             runtime.bind_cookie(response, sid)
 

@@ -32,7 +32,9 @@ def _run(
 
     sid = None
     if runtime.multiturn_enabled and not req.stateless:
-        sid = runtime.resolve_session(request, req.session_id)
+        sid = runtime.resolve_session(
+            request, req.session_id, force_new=req.new_session
+        )
         runtime.bind_cookie(response, sid)
 
     if sid:
